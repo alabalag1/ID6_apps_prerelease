@@ -87,6 +87,33 @@ int main() {
     a.onStatus(colour(8, 232), t + 30100);
     assert(a.next(t + 40000, wait) == kNone);    // already showing
 
+    // The first mode after start is only recorded: no write, with the status before or after it.
+    {
+        Logic m;
+        m.settings.choice[SPORT] = 8;
+        m.settings.choice[COMFORT] = 7;
+        m.settings.ours = 8;                       // Sport colour left from the last drive
+        m.onStatus(colour(8, 232), 0);
+        m.onMode(4);                               // Comfort at start: baseline
+        assert(m.category == COMFORT && m.next(100000, wait) == kNone);
+        m.onMode(2);                               // a real change
+        assert(m.next(100000, wait) == kNone);     // Sport colour already showing
+        m.onMode(5);
+        assert(m.next(103000, wait) == 7);
+        Logic n;
+        n.settings.choice[SPORT] = 8;
+        n.onMode(2);                               // baseline before any status
+        n.onStatus(colour(3, 0), 0);
+        assert(n.next(100000, wait) == kNone);
+        Logic p;
+        p.settings.choice[SPORT] = 8;
+        p.onMode(4);
+        p.onMode(2);                               // a real change before any status waits for it
+        assert(p.next(100000, wait) == kNone);
+        p.onStatus(colour(3, 0), 100);
+        assert(p.next(100000, wait) == 8);
+    }
+
     // Sport, Eco within the gap, then Comfort (leave as is) before the gap opens: the driver's own comes back,
     // never the pending Eco colour.
     {

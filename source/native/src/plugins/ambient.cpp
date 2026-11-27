@@ -5,7 +5,8 @@
 // Nothing here blocks: CDS callbacks, buttons and posted messages only update state; the write gate and the
 // preferences save run from posted messages. Decisions live in ambient_logic.h (host-tested).
 #include "plugin_factory.h"
-#include "gauge_preferences.h"
+#include <stdio.h>
+#include <unistd.h>
 #include "ambient_logic.h"
 #include <time.h>
 
@@ -112,7 +113,13 @@ class Ambient : public bmw::PluginApp {
     void save() {
         unsigned char data[ambient::Settings::BYTES];
         logic_.settings.store(data);
-        if (savePersistentBytes(kPreferences, data, sizeof data)) logic_.dirty = false;
+        // No fsync (it can wait on flash): a lost save after a power cut only costs the last change.
+        static const char temporary[] = "/var/opt/hmi/data/ID5/Ambient.prefs.tmp";
+        FILE* file = fopen(temporary, "wb");
+        if (!file) return;
+        const bool written = fwrite(data, 1, sizeof data, file) == sizeof data;
+        if (fclose(file) == 0 && written && rename(temporary, kPreferences) == 0) logic_.dirty = false;
+        else unlink(temporary);
     }
 
     void load() {

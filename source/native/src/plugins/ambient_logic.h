@@ -124,12 +124,14 @@ public:
     unsigned want;          // slot waiting for the write gate
     const char* note;       // why the last request was not sent, for the status line
 
-    Logic() : haveStatus(false), dirty(false), category(-1), rawMode(-1), want(kNone), note(""), wrote_(false), last_(0), sent_(kNone) {}
+    Logic() : haveStatus(false), dirty(false), category(-1), rawMode(-1), want(kNone), note(""), wrote_(false), pending_(false), last_(0), sent_(kNone) {}
 
     // A comfort.ambientColour status. Returns true when it was valid.
     bool onStatus(const Status& s, uint32_t now) {
         if (!validSlot(s.menu)) return false;
         const bool first = !haveStatus;
+        const bool changed = pending_;
+        pending_ = false;
         status = s;
         haveStatus = true;
         // Last value wins: the first update of a change pairs the new slot with the old hue, the second fixes it.
@@ -142,7 +144,7 @@ public:
             settings.own = (unsigned char)s.menu;
             settings.ours = kNone;
         }
-        if (first) follow();     // a mode seen before the first status waits for it
+        if (first && changed) follow();   // a real mode change seen before the first status waits for it
         return true;
     }
 
@@ -152,9 +154,10 @@ public:
         const int c = modeCategory(raw);
         if (c < 0) return;
         if (c == category) return;
+        const bool baseline = category < 0;
         category = c;
-        // ponytail: the first mode after start counts as a change, so a Sport colour left from the last drive goes
-        // back at the Comfort start. One write at most (deduplicated); make it a baseline if that is unwanted.
+        if (baseline) return;           // the first mode after start is only recorded, never written
+        if (!haveStatus) pending_ = true;
         follow();
     }
 
@@ -198,7 +201,7 @@ public:
     }
 
 private:
-    bool wrote_;
+    bool wrote_, pending_;
     uint32_t last_;
     unsigned sent_;
 
