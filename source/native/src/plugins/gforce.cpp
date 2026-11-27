@@ -3,7 +3,6 @@
 // The CDS callbacks only parse and store (no I/O); drawing and saving run on the app's own 100 ms timer.
 #include "plugin_factory.h"
 #include "gauge_core.h"
-#include "gauge_preferences.h"
 #include "gforce_assets.h"
 #include "gforce_logic.h"
 #include <stdio.h>
@@ -17,7 +16,7 @@ const char kAccelerationProperty[] = "driving.acceleration";
 const char kSpeedProperty[] = "driving.speedActual";
 const uint64_t kSubscribeAfterMs = 1500;   // as NBT-AAD: not inside onInit
 const uint64_t kStaleMs = 1000;
-const uint64_t kSaveEveryMs = 30000;       // records improve many times per corner; fsync at most this often
+const uint64_t kSaveEveryMs = 30000;       // records improve many times per corner; save at most this often
 const uint64_t kMessageMs = 4000;
 const unsigned kTrail = 20;                // 2 s at 10 frames/s
 
@@ -48,7 +47,9 @@ class GForce : public bmw::PluginApp {
     typedef bmw::Delegate<bool, const bmw::BasicString<unsigned short>&> CdsHandler;
 
     unsigned generation_;
-    bool visible_, subscribed_, records_dirty_;
+    bool visible_, subscribed_;
+    volatile bool records_dirty_;   // set by the CDS callback, saved by the timer
+    bool settings_dirty_, save_now_;
     uint64_t init_ms_, saved_ms_, message_until_;
     // written by the CDS callbacks (aligned 32/64-bit stores), read by the timer
     volatile int raw_lat_, raw_lon_, speed_;   // speed_ -1 = not reported yet
@@ -86,14 +87,15 @@ class GForce : public bmw::PluginApp {
     void saveRecords() {
         unsigned char data[kGfRecordBytes];
         gfEncodeRecords(records_, data);
-        savePersistentBytes(kRecordsFile, data, sizeof data);
         records_dirty_ = false;
+        gfSaveBytes(kRecordsFile, data, sizeof data);
         saved_ms_ = bd_mono_ms();
     }
     void saveSettings() {
         unsigned char data[kGfSettingsBytes];
         gfEncodeSettings(settings_, data);
-        savePersistentBytes(kSettingsFile, data, sizeof data);
+        settings_dirty_ = false;
+        gfSaveBytes(kSettingsFile, data, sizeof data);
     }
 
     bool live(uint64_t now) const {
@@ -114,7 +116,7 @@ class GForce : public bmw::PluginApp {
         raw_lat_ = raw_lat;
         raw_lon_ = raw_lon;
         sample_ms_ = now;
-        if (speed_ != 0) {   // parked samples (offset, door slams) never make a peak
+        if (gfTracking(speed_)) {
             int lat, lon;
             gfCorrect(settings_, raw_lat, raw_lon, lat, lon);
             gfTrack(session_, lat, lon, now);
@@ -201,7 +203,8 @@ class GForce : public bmw::PluginApp {
         if (now < message_until_) text(kGfModelStatus, message_);
         else if (!subscribed_) text(kGfModelStatus, "Connecting to car data");
         else if (!on) text(kGfModelStatus, "No acceleration data from the car");
-        else if (speed_ == 0) text(kGfModelStatus, "Parked: peaks paused");
+        else if (speed_ < 0) text(kGfModelStatus, "No speed from the car yet: peaks paused");
+        else if (speed_ == 0) text(kGfModelStatus, "Stopped: peaks paused");
         else text(kGfModelStatus, "Live");
 
         // raw values and calibration, for checking the sign convention on a drive
@@ -222,14 +225,14 @@ class GForce : public bmw::PluginApp {
         visible_ = show;
         trail_count_ = 0;
         if (show) draw(bd_mono_ms());
-        else if (records_dirty_) saveRecords();
+        else save_now_ = true;   // the timer saves, not this HMI callback
         return true;
     }
     void resetSession() { memset(&session_, 0, sizeof session_); }
     bool onResetSession(const bmw::Parcel&) { resetSession(); say("Session peaks reset"); return true; }
     bool onResetRecords(const bmw::Parcel&) {
         memset(&records_, 0, sizeof records_);
-        saveRecords();
+        records_dirty_ = save_now_ = true;
         say("All-time records reset");
         return true;
     }
@@ -238,21 +241,21 @@ class GForce : public bmw::PluginApp {
         if (speed_ > 0) { say("Stop the car on level ground to set zero"); return true; }
         settings_.zero_lateral = (ema_lat_ + (ema_lat_ < 0 ? -128 : 128)) / 256;
         settings_.zero_longitudinal = (ema_lon_ + (ema_lon_ < 0 ? -128 : 128)) / 256;
-        saveSettings();
+        settings_dirty_ = true;
         resetSession();
         say("Zero set, session peaks reset");
         return true;
     }
     bool onSwapLateral(const bmw::Parcel&) {
         settings_.swap_lateral = !settings_.swap_lateral;
-        saveSettings();
+        settings_dirty_ = true;
         resetSession();
         say(settings_.swap_lateral ? "Left / right swapped, session reset" : "Left / right normal, session reset");
         return true;
     }
     bool onSwapLongitudinal(const bmw::Parcel&) {
         settings_.swap_longitudinal = !settings_.swap_longitudinal;
-        saveSettings();
+        settings_dirty_ = true;
         resetSession();
         say(settings_.swap_longitudinal ? "Accel / brake swapped, session reset" : "Accel / brake normal, session reset");
         return true;
@@ -262,7 +265,7 @@ public:
     GForce(bmw::IDispatcher& d, bmw::BasicString<char> name, unsigned maj, unsigned min,
            bmw::RHMIInterfaceVersion version, const bmw::Bundle& cfg, const bmw::Bundle& res)
         : PluginApp(d, name, maj, min, version, cfg, res), generation_(0), visible_(false), subscribed_(false),
-          records_dirty_(false), init_ms_(0), saved_ms_(0), message_until_(0), raw_lat_(0), raw_lon_(0), speed_(-1),
+          records_dirty_(false), settings_dirty_(false), save_now_(false), init_ms_(0), saved_ms_(0), message_until_(0), raw_lat_(0), raw_lon_(0), speed_(-1),
           sample_ms_(0), ema_lat_(0), ema_lon_(0), trail_count_(0) {
         memset(&settings_, 0, sizeof settings_);
         memset(&session_, 0, sizeof session_);
@@ -281,7 +284,8 @@ public:
     virtual bool onFinalize() {
         ++generation_;
         visible_ = false;
-        if (records_dirty_) saveRecords();
+        if (records_dirty_) saveRecords();   // last chance: the timer stops with finalize
+        if (settings_dirty_) saveSettings();
         return true;
     }
     virtual bool onInit() {
@@ -319,7 +323,9 @@ public:
         if (generation != generation_) return true;
         const uint64_t now = bd_mono_ms();
         if (!subscribed_ && now - init_ms_ >= kSubscribeAfterMs) subscribe();
-        if (records_dirty_ && now - saved_ms_ >= kSaveEveryMs) saveRecords();
+        if (records_dirty_ && (save_now_ || now - saved_ms_ >= kSaveEveryMs)) saveRecords();
+        if (settings_dirty_) saveSettings();
+        save_now_ = false;
         if (visible_) draw(now);
         postPoll();
         return true;

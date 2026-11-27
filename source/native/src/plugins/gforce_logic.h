@@ -6,9 +6,12 @@
 // avoids strtod and the HMI's locale. Display convention after zero and swap: lateral > 0 = left,
 // longitudinal > 0 = accelerating. Which raw sign means which is not car-verified yet; the swaps cover it.
 
+#include <fcntl.h>
 #include <math.h>
 #include <stdint.h>
+#include <stdio.h>
 #include <string.h>
+#include <unistd.h>
 
 static const int kGfLimit = 300;          // |a| above 3 g is a bad sample (65535 = invalid after start)
 static const int kGfThreshold = 50;       // "time above 0.5 g"
@@ -87,6 +90,25 @@ inline void gfCorrect(const GfSettings& s, int raw_lat, int raw_lon, int& lat, i
     lon = raw_lon - s.zero_longitudinal;
     if (s.swap_lateral) lat = -lat;
     if (s.swap_longitudinal) lon = -lon;
+}
+
+// Peaks and records count only once the car has reported a speed above 0 (km/h, -1 = none reported yet):
+// parked offsets and door slams never make a peak.
+inline bool gfTracking(int speed) { return speed > 0; }
+
+// Small non-blocking save: write <path>.tmp, then rename over <path>. No fsync (the HMI looper must not wait on
+// flash); a power cut can lose the last save, never leave a half-written file.
+inline bool gfSaveBytes(const char* path, const unsigned char* data, size_t length) {
+    char temporary[128];
+    int size = snprintf(temporary, sizeof temporary, "%s.tmp", path);
+    if (size < 0 || static_cast<unsigned>(size) >= sizeof temporary) return false;
+    int fd = open(temporary, O_WRONLY | O_CREAT | O_TRUNC, 0644);
+    if (fd < 0) return false;
+    bool saved = write(fd, data, length) == static_cast<ssize_t>(length);
+    if (close(fd) != 0) saved = false;
+    if (saved && rename(temporary, path) == 0) return true;
+    unlink(temporary);
+    return false;
 }
 
 // One corrected sample into the session (only while tracking, i.e. not known to be parked).

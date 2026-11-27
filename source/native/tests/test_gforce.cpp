@@ -1,5 +1,6 @@
 #include "gforce_logic.h"
 #include <assert.h>
+#include <stdlib.h>
 
 int main() {
     int lat = 0, lon = 0;
@@ -15,6 +16,9 @@ int main() {
     assert(lat == 150 && lon == -7);
     int speed = -1;
     assert(gfParseCenti("{\"speedActual\":57}", "speedActual", speed) && speed == 5700);
+
+    // speed gate: unknown (-1) and stopped do not count
+    assert(!gfTracking(-1) && !gfTracking(0) && gfTracking(1));
 
     // zero then swap
     GfSettings settings = {false, true, -10, -20};
@@ -48,6 +52,20 @@ int main() {
 
     unsigned char saved[kGfSettingsBytes];
     gfEncodeSettings(settings, saved);
+    char path[] = "/tmp/test-gforce-XXXXXX";
+    int fd = mkstemp(path);
+    assert(fd >= 0);
+    close(fd);
+    assert(gfSaveBytes(path, saved, sizeof saved));
+    FILE* file = fopen(path, "rb");
+    unsigned char reread[16];
+    assert(file && fread(reread, 1, sizeof reread, file) == sizeof saved);
+    fclose(file);
+    assert(!memcmp(reread, saved, sizeof saved));
+    char temporary[64];
+    snprintf(temporary, sizeof temporary, "%s.tmp", path);
+    assert(access(temporary, F_OK) != 0);   // renamed away
+    unlink(path);
     GfSettings loaded = {true, false, 0, 0};
     assert(gfDecodeSettings(saved, sizeof saved, loaded));
     assert(!loaded.swap_lateral && loaded.swap_longitudinal && loaded.zero_lateral == -10 && loaded.zero_longitudinal == -20);
