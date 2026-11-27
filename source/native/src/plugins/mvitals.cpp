@@ -7,7 +7,7 @@
 #include "diagnostic_worker.h"
 #include "gauge_coexistence.h"
 #include "gauge_core.h"
-#include "gauge_preferences.h"
+#include <fcntl.h>
 #include "mvitals_decode.h"
 #include "mvitals_frame.h"
 #include <math.h>
@@ -17,7 +17,8 @@
 namespace {
 const char kWorker[] = "/var/opt/hmi/data/ID5/Plugins/MVitals/mvitals-qnx";
 const char kGatewayFile[] = "/var/opt/hmi/data/ID5/Plugins/MVitals/gateway-ip.txt";
-const char kSaved[] = "/var/opt/hmi/data/ID5/MVitals.prefs";   // outside Plugins: survives replacing the folder
+const char kSaved[] = "/var/opt/hmi/data/ID5/MVitals.prefs";   // the page only; outside Plugins: survives replacing the folder
+const char kSavedTemp[] = "/var/opt/hmi/data/ID5/MVitals.prefs.tmp";
 const unsigned kPollKey = 0x4d565450u;                          // MVTP, private to this app
 const unsigned kTiles = 8;
 const unsigned kBarFirst = 62600, kBarSteps = 20, kNoBar = 62699;
@@ -82,8 +83,6 @@ const Tile kPages[MV_PAGES][kTiles] = {
 };
 const unsigned kMisfire[] = {MV_MIS1, MV_MIS2, MV_MIS3, MV_MIS4};
 
-// Saved: page, peaks. Written on hide, on a page change and on Reset peaks.
-struct Saved { char tag[2]; unsigned char version, page; unsigned has; double peak[V_COUNT]; };
 }
 
 class MVitals : public bmw::PluginApp {
@@ -94,7 +93,8 @@ class MVitals : public bmw::PluginApp {
     bool visible_, stopping_, cdsRegistered_;
     uint64_t opened_, retry_, initAt_;
     mv_frame frame_;
-    Saved saved_;
+    unsigned savedPage_, peakHas_;   // peaks start empty on every start (not saved)
+    double peak_[V_COUNT];
     char text_[3][kTiles][64];   // caption, value, sub line, as last sent
     unsigned bars_[kTiles];
 
@@ -107,19 +107,26 @@ class MVitals : public bmw::PluginApp {
         reap();
         if (child_ > 0 && !stopping_) { kill(child_, SIGTERM); stopping_ = true; }
     }
-    void save() { (void)savePersistentBytes(kSaved, reinterpret_cast<const unsigned char*>(&saved_), sizeof saved_); }
+    // Called from the poll tick (a posted message), never from a CDS or action callback, and only after a page
+    // change: 3 bytes to a temporary file and a rename, no fsync (a lost write just opens the Engine page).
+    void savePage() {
+        if (savedPage_ == page_) return;
+        savedPage_ = page_;
+        const unsigned char data[3] = {'M', 'V', static_cast<unsigned char>(page_)};
+        const int fd = open(kSavedTemp, O_WRONLY | O_CREAT | O_TRUNC, 0644);
+        if (fd < 0) return;
+        const bool written = write(fd, data, sizeof data) == static_cast<ssize_t>(sizeof data);
+        if (close(fd) == 0 && written) (void)rename(kSavedTemp, kSaved);
+        else (void)unlink(kSavedTemp);
+    }
     void load() {
-        memset(&saved_, 0, sizeof saved_);
-        FILE* file = fopen(kSaved, "rb");
-        Saved candidate;
-        if (file) {
-            if (fread(&candidate, 1, sizeof candidate, file) == sizeof candidate && fgetc(file) == EOF &&
-                candidate.tag[0] == 'M' && candidate.tag[1] == 'V' && candidate.version == 1 &&
-                candidate.page < MV_PAGES) saved_ = candidate;
-            fclose(file);
-        }
-        saved_.tag[0] = 'M'; saved_.tag[1] = 'V'; saved_.version = 1;
-        page_ = saved_.page;
+        unsigned char data[4] = {0, 0, 0, 0};
+        const int fd = open(kSaved, O_RDONLY);
+        const ssize_t n = fd >= 0 ? read(fd, data, sizeof data) : -1;
+        if (fd >= 0) close(fd);
+        page_ = n == 3 && data[0] == 'M' && data[1] == 'V' && data[2] < MV_PAGES ? data[2] : static_cast<unsigned>(MV_PAGE_ENGINE);
+        savedPage_ = page_;
+        peakHas_ = 0;
     }
     void sendPage() {
         if (socket_ < 0) return;
@@ -128,7 +135,6 @@ class MVitals : public bmw::PluginApp {
         (void)sendto(socket_, &page, 1, 0, reinterpret_cast<const struct sockaddr*>(&worker), sizeof worker);
     }
     void shutdown() {
-        if (visible_) save();
         visible_ = false;
         ++generation_;
         stopWorker();
@@ -256,7 +262,7 @@ class MVitals : public bmw::PluginApp {
         for (unsigned v = 0; v < V_COUNT; ++v) {
             double x;
             if (v == V_GEAR || !value(v, now, x)) continue;
-            if (!(saved_.has & (1u << v)) || x > saved_.peak[v]) { saved_.peak[v] = x; saved_.has |= 1u << v; }
+            if (!(peakHas_ & (1u << v)) || x > peak_[v]) { peak_[v] = x; peakHas_ |= 1u << v; }
         }
         if (!visible_) return;
         for (unsigned i = 0; i < kTiles; ++i) {
@@ -280,8 +286,8 @@ class MVitals : public bmw::PluginApp {
                 bool all = true;
                 for (unsigned c = 0; c < 4; ++c) { all = all && dme(kMisfire[c], now, m); n[c] = all ? static_cast<int>(m) : 0; }
                 if (all) snprintf(sub, sizeof sub, "Cyl 1: %d  2: %d  3: %d  4: %d", n[0], n[1], n[2], n[3]);
-            } else if (saved_.has & (1u << t.value)) {
-                format(t, saved_.peak[t.value], peak, sizeof peak);
+            } else if (peakHas_ & (1u << t.value)) {
+                format(t, peak_[t.value], peak, sizeof peak);
                 double check;
                 const unsigned cross = t.value == V_COOLANT ? MV_COOLANT_DME : t.value == V_OIL_T ? MV_OIL_T_DME : MV_COUNT;
                 if (cross < MV_COUNT && dme(cross, now, check))   // CDS scaling not yet confirmed: show the DME beside it
@@ -301,23 +307,20 @@ class MVitals : public bmw::PluginApp {
         memset(&frame_, 0, sizeof frame_);
         opened_ = bd_mono_ms();
         retry_ = 0;
-        if (!visible_) { stopWorker(); save(); }
+        if (!visible_) stopWorker();
         else tick();
         return true;
     }
     template <unsigned Page> bool showPage(const bmw::Parcel&) {
         if (page_ != Page) {
             page_ = Page;
-            saved_.page = static_cast<unsigned char>(Page);
             sendPage();
-            save();
             tick();
         }
         return true;
     }
     bool resetPeaks(const bmw::Parcel&) {
-        saved_.has = 0;
-        save();
+        peakHas_ = 0;
         tick();
         return true;
     }
@@ -327,7 +330,7 @@ public:
             bmw::RHMIInterfaceVersion version, const bmw::Bundle& config, const bmw::Bundle& resources)
         : PluginApp(dispatcher, name, major, minor, version, config, resources), socket_(-1), child_(-1),
           generation_(0), page_(0), visible_(false), stopping_(false), cdsRegistered_(false), opened_(0),
-          retry_(0), initAt_(0) {}
+          retry_(0), initAt_(0), savedPage_(0), peakHas_(0) {}
 
     virtual ~MVitals() { shutdown(); }
     virtual bool onFinalize() { shutdown(); return true; }
@@ -361,6 +364,7 @@ public:
         unsigned generation;
         if (!data.readUInt32(generation)) return false;
         if (generation == generation_) {
+            savePage();   // here only: the posted poll message, not an action or CDS callback
             tick();
             postPoll();
         }
