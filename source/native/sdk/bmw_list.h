@@ -37,6 +37,7 @@ public:
     BasicString(const BasicString& o);           // _ZN3bmw11BasicStringIcEC1ERKS1_
     ~BasicString();                              // _ZN3bmw11BasicStringIcED1Ev
     BasicString& operator=(const BasicString&);  // _ZN3bmw11BasicStringIcEaSERKS1_
+    const T* raw() const { return m_data; }      // NUL-terminated (CDS values arrive as BasicString<unsigned short>)
 };
 
 // --- 4-byte POD passed by value
@@ -210,6 +211,12 @@ public:
     // Return value, if any, unknown; unused.
     void triggerEvent(unsigned int event);                                // _ZN3bmw9PluginApp12triggerEventEj 0x5444
     void triggerEvent(unsigned int event, const Parcel& value);           // _ZN3bmw9PluginApp12triggerEventEjRKNS_6ParcelE 0x5464
+    // Car Data Service (in-process): the handler gets each value as UTF-16 JSON text, e.g. driving.acceleration
+    // '{"acceleration":{"lateral":-0.12,"longitudinal":-0.20}}'. Car-verified by NBT-AAD (registered ~1.5 s after
+    // init, id 0). Never loop over cdsIsPropertyAvailable: hundreds of calls tripped the HMI watchdog.
+    void cdsAddPropertyChangedEventHandler(BasicString<char>& property, unsigned int id,
+                                           const Delegate<bool, const BasicString<unsigned short>&>& handler); // 0x7fd0
+    void cdsRemovePropertyChangedEventHandler(BasicString<char>& property);                                    // 0x58c0
 
     // --- 34 primary virtuals in EXACT slot order (only params/const matter for the ABI) ---
     virtual ~PluginApp();                                                  // 0,1

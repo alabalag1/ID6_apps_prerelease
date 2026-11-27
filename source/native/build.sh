@@ -79,6 +79,11 @@ cxx -Isrc/common -Isrc/ipc -Isdk -O2 -fno-exceptions -fPIC -shared src/plugins/w
     "$frameworks/libAppFramework.A.so" "$frameworks/libCoreFramework.A.so" -Lout -lm -lsocket \
     -Wl,--allow-shlib-undefined -Wl,-soname,libWarmDeck.so -o out/libWarmDeck.so
 
+# G-Force reads iDrive's own Car Data Service in-process: no worker.
+cxx -Isrc/common -Isdk -O2 -fno-exceptions -fPIC -shared src/plugins/gforce.cpp out/core.o \
+    "$frameworks/libAppFramework.A.so" "$frameworks/libCoreFramework.A.so" -Lout -lm \
+    -Wl,--allow-shlib-undefined -Wl,-soname,libGForce.so -o out/libGForce.so
+
 cxx -Isrc/common -Isrc/ipc -Isdk -O2 -fno-exceptions -fPIC -shared src/plugins/mg_flasher.cpp \
     "$frameworks/libAppFramework.A.so" "$frameworks/libCoreFramework.A.so" -Lout -lsocket \
     -Wl,--allow-shlib-undefined -Wl,-soname,libMgFlasher.so -o out/libMgFlasher.so
