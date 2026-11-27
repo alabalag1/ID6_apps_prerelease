@@ -69,7 +69,7 @@ def main():
         rows = ([(0, "Leave as is"), (1, "Use the colour showing now")] if g < 3 else [])
         rows += [(2 + n, slot_text(n)) for n in SLOTS]
         for k, text in rows:
-            ident = 1000 + 100 * g + k
+            ident = 110 + 17 * g + k        # ambient.cpp kRowBase / kRows
             add(actions, "raAction", id=ident)
             add(sub, "button", id=ident, action=ident, text=text)
     ET.indent(root, space="  ")

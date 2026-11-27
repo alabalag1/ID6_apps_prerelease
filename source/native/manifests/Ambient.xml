@@ -10,75 +10,75 @@
       <hmiAction id="10" target="100" />
       <raAction id="20" />
       <hmiAction id="11" target="101" />
-      <raAction id="1000" />
-      <raAction id="1001" />
-      <raAction id="1005" />
-      <raAction id="1009" />
-      <raAction id="1010" />
-      <raAction id="1002" />
-      <raAction id="1003" />
-      <raAction id="1004" />
-      <raAction id="1006" />
-      <raAction id="1007" />
-      <raAction id="1008" />
-      <raAction id="1011" />
-      <raAction id="1012" />
-      <raAction id="1013" />
-      <raAction id="1014" />
-      <raAction id="1015" />
-      <raAction id="1016" />
+      <raAction id="110" />
+      <raAction id="111" />
+      <raAction id="115" />
+      <raAction id="119" />
+      <raAction id="120" />
+      <raAction id="112" />
+      <raAction id="113" />
+      <raAction id="114" />
+      <raAction id="116" />
+      <raAction id="117" />
+      <raAction id="118" />
+      <raAction id="121" />
+      <raAction id="122" />
+      <raAction id="123" />
+      <raAction id="124" />
+      <raAction id="125" />
+      <raAction id="126" />
       <hmiAction id="12" target="102" />
-      <raAction id="1100" />
-      <raAction id="1101" />
-      <raAction id="1105" />
-      <raAction id="1109" />
-      <raAction id="1110" />
-      <raAction id="1102" />
-      <raAction id="1103" />
-      <raAction id="1104" />
-      <raAction id="1106" />
-      <raAction id="1107" />
-      <raAction id="1108" />
-      <raAction id="1111" />
-      <raAction id="1112" />
-      <raAction id="1113" />
-      <raAction id="1114" />
-      <raAction id="1115" />
-      <raAction id="1116" />
+      <raAction id="127" />
+      <raAction id="128" />
+      <raAction id="132" />
+      <raAction id="136" />
+      <raAction id="137" />
+      <raAction id="129" />
+      <raAction id="130" />
+      <raAction id="131" />
+      <raAction id="133" />
+      <raAction id="134" />
+      <raAction id="135" />
+      <raAction id="138" />
+      <raAction id="139" />
+      <raAction id="140" />
+      <raAction id="141" />
+      <raAction id="142" />
+      <raAction id="143" />
       <hmiAction id="13" target="103" />
-      <raAction id="1200" />
-      <raAction id="1201" />
-      <raAction id="1205" />
-      <raAction id="1209" />
-      <raAction id="1210" />
-      <raAction id="1202" />
-      <raAction id="1203" />
-      <raAction id="1204" />
-      <raAction id="1206" />
-      <raAction id="1207" />
-      <raAction id="1208" />
-      <raAction id="1211" />
-      <raAction id="1212" />
-      <raAction id="1213" />
-      <raAction id="1214" />
-      <raAction id="1215" />
-      <raAction id="1216" />
+      <raAction id="144" />
+      <raAction id="145" />
+      <raAction id="149" />
+      <raAction id="153" />
+      <raAction id="154" />
+      <raAction id="146" />
+      <raAction id="147" />
+      <raAction id="148" />
+      <raAction id="150" />
+      <raAction id="151" />
+      <raAction id="152" />
+      <raAction id="155" />
+      <raAction id="156" />
+      <raAction id="157" />
+      <raAction id="158" />
+      <raAction id="159" />
+      <raAction id="160" />
       <hmiAction id="14" target="104" />
-      <raAction id="1305" />
-      <raAction id="1309" />
-      <raAction id="1310" />
-      <raAction id="1302" />
-      <raAction id="1303" />
-      <raAction id="1304" />
-      <raAction id="1306" />
-      <raAction id="1307" />
-      <raAction id="1308" />
-      <raAction id="1311" />
-      <raAction id="1312" />
-      <raAction id="1313" />
-      <raAction id="1314" />
-      <raAction id="1315" />
-      <raAction id="1316" />
+      <raAction id="166" />
+      <raAction id="170" />
+      <raAction id="171" />
+      <raAction id="163" />
+      <raAction id="164" />
+      <raAction id="165" />
+      <raAction id="167" />
+      <raAction id="168" />
+      <raAction id="169" />
+      <raAction id="172" />
+      <raAction id="173" />
+      <raAction id="174" />
+      <raAction id="175" />
+      <raAction id="176" />
+      <raAction id="177" />
     </actions>
     <models>
       <raDataModel id="50" modelType="Richtext" />
@@ -101,87 +101,87 @@
       <hmiState id="101" text="Sport colour" parentId="100">
         <components>
           <label id="51" model="51" />
-          <button id="1000" action="1000" text="Leave as is" />
-          <button id="1001" action="1001" text="Use the colour showing now" />
-          <button id="1005" action="1005" text="Colour 3 (bronze)" />
-          <button id="1009" action="1009" text="Colour 7 (white)" />
-          <button id="1010" action="1010" text="Colour 8 (blue)" />
-          <button id="1002" action="1002" text="Colour 0 (once learned)" />
-          <button id="1003" action="1003" text="Colour 1 (once learned)" />
-          <button id="1004" action="1004" text="Colour 2 (once learned)" />
-          <button id="1006" action="1006" text="Colour 4 (once learned)" />
-          <button id="1007" action="1007" text="Colour 5 (once learned)" />
-          <button id="1008" action="1008" text="Colour 6 (once learned)" />
-          <button id="1011" action="1011" text="Colour 9 (once learned)" />
-          <button id="1012" action="1012" text="Colour 10 (once learned)" />
-          <button id="1013" action="1013" text="Colour 11 (once learned)" />
-          <button id="1014" action="1014" text="Colour 12 (once learned)" />
-          <button id="1015" action="1015" text="Colour 13 (once learned)" />
-          <button id="1016" action="1016" text="Colour 14 (once learned)" />
+          <button id="110" action="110" text="Leave as is" />
+          <button id="111" action="111" text="Use the colour showing now" />
+          <button id="115" action="115" text="Colour 3 (bronze)" />
+          <button id="119" action="119" text="Colour 7 (white)" />
+          <button id="120" action="120" text="Colour 8 (blue)" />
+          <button id="112" action="112" text="Colour 0 (once learned)" />
+          <button id="113" action="113" text="Colour 1 (once learned)" />
+          <button id="114" action="114" text="Colour 2 (once learned)" />
+          <button id="116" action="116" text="Colour 4 (once learned)" />
+          <button id="117" action="117" text="Colour 5 (once learned)" />
+          <button id="118" action="118" text="Colour 6 (once learned)" />
+          <button id="121" action="121" text="Colour 9 (once learned)" />
+          <button id="122" action="122" text="Colour 10 (once learned)" />
+          <button id="123" action="123" text="Colour 11 (once learned)" />
+          <button id="124" action="124" text="Colour 12 (once learned)" />
+          <button id="125" action="125" text="Colour 13 (once learned)" />
+          <button id="126" action="126" text="Colour 14 (once learned)" />
         </components>
       </hmiState>
       <hmiState id="102" text="Comfort colour" parentId="100">
         <components>
           <label id="52" model="52" />
-          <button id="1100" action="1100" text="Leave as is" />
-          <button id="1101" action="1101" text="Use the colour showing now" />
-          <button id="1105" action="1105" text="Colour 3 (bronze)" />
-          <button id="1109" action="1109" text="Colour 7 (white)" />
-          <button id="1110" action="1110" text="Colour 8 (blue)" />
-          <button id="1102" action="1102" text="Colour 0 (once learned)" />
-          <button id="1103" action="1103" text="Colour 1 (once learned)" />
-          <button id="1104" action="1104" text="Colour 2 (once learned)" />
-          <button id="1106" action="1106" text="Colour 4 (once learned)" />
-          <button id="1107" action="1107" text="Colour 5 (once learned)" />
-          <button id="1108" action="1108" text="Colour 6 (once learned)" />
-          <button id="1111" action="1111" text="Colour 9 (once learned)" />
-          <button id="1112" action="1112" text="Colour 10 (once learned)" />
-          <button id="1113" action="1113" text="Colour 11 (once learned)" />
-          <button id="1114" action="1114" text="Colour 12 (once learned)" />
-          <button id="1115" action="1115" text="Colour 13 (once learned)" />
-          <button id="1116" action="1116" text="Colour 14 (once learned)" />
+          <button id="127" action="127" text="Leave as is" />
+          <button id="128" action="128" text="Use the colour showing now" />
+          <button id="132" action="132" text="Colour 3 (bronze)" />
+          <button id="136" action="136" text="Colour 7 (white)" />
+          <button id="137" action="137" text="Colour 8 (blue)" />
+          <button id="129" action="129" text="Colour 0 (once learned)" />
+          <button id="130" action="130" text="Colour 1 (once learned)" />
+          <button id="131" action="131" text="Colour 2 (once learned)" />
+          <button id="133" action="133" text="Colour 4 (once learned)" />
+          <button id="134" action="134" text="Colour 5 (once learned)" />
+          <button id="135" action="135" text="Colour 6 (once learned)" />
+          <button id="138" action="138" text="Colour 9 (once learned)" />
+          <button id="139" action="139" text="Colour 10 (once learned)" />
+          <button id="140" action="140" text="Colour 11 (once learned)" />
+          <button id="141" action="141" text="Colour 12 (once learned)" />
+          <button id="142" action="142" text="Colour 13 (once learned)" />
+          <button id="143" action="143" text="Colour 14 (once learned)" />
         </components>
       </hmiState>
       <hmiState id="103" text="Eco Pro colour" parentId="100">
         <components>
           <label id="53" model="53" />
-          <button id="1200" action="1200" text="Leave as is" />
-          <button id="1201" action="1201" text="Use the colour showing now" />
-          <button id="1205" action="1205" text="Colour 3 (bronze)" />
-          <button id="1209" action="1209" text="Colour 7 (white)" />
-          <button id="1210" action="1210" text="Colour 8 (blue)" />
-          <button id="1202" action="1202" text="Colour 0 (once learned)" />
-          <button id="1203" action="1203" text="Colour 1 (once learned)" />
-          <button id="1204" action="1204" text="Colour 2 (once learned)" />
-          <button id="1206" action="1206" text="Colour 4 (once learned)" />
-          <button id="1207" action="1207" text="Colour 5 (once learned)" />
-          <button id="1208" action="1208" text="Colour 6 (once learned)" />
-          <button id="1211" action="1211" text="Colour 9 (once learned)" />
-          <button id="1212" action="1212" text="Colour 10 (once learned)" />
-          <button id="1213" action="1213" text="Colour 11 (once learned)" />
-          <button id="1214" action="1214" text="Colour 12 (once learned)" />
-          <button id="1215" action="1215" text="Colour 13 (once learned)" />
-          <button id="1216" action="1216" text="Colour 14 (once learned)" />
+          <button id="144" action="144" text="Leave as is" />
+          <button id="145" action="145" text="Use the colour showing now" />
+          <button id="149" action="149" text="Colour 3 (bronze)" />
+          <button id="153" action="153" text="Colour 7 (white)" />
+          <button id="154" action="154" text="Colour 8 (blue)" />
+          <button id="146" action="146" text="Colour 0 (once learned)" />
+          <button id="147" action="147" text="Colour 1 (once learned)" />
+          <button id="148" action="148" text="Colour 2 (once learned)" />
+          <button id="150" action="150" text="Colour 4 (once learned)" />
+          <button id="151" action="151" text="Colour 5 (once learned)" />
+          <button id="152" action="152" text="Colour 6 (once learned)" />
+          <button id="155" action="155" text="Colour 9 (once learned)" />
+          <button id="156" action="156" text="Colour 10 (once learned)" />
+          <button id="157" action="157" text="Colour 11 (once learned)" />
+          <button id="158" action="158" text="Colour 12 (once learned)" />
+          <button id="159" action="159" text="Colour 13 (once learned)" />
+          <button id="160" action="160" text="Colour 14 (once learned)" />
         </components>
       </hmiState>
       <hmiState id="104" text="Pick colour now" parentId="100">
         <components>
           <label id="54" model="54" />
-          <button id="1305" action="1305" text="Colour 3 (bronze)" />
-          <button id="1309" action="1309" text="Colour 7 (white)" />
-          <button id="1310" action="1310" text="Colour 8 (blue)" />
-          <button id="1302" action="1302" text="Colour 0 (once learned)" />
-          <button id="1303" action="1303" text="Colour 1 (once learned)" />
-          <button id="1304" action="1304" text="Colour 2 (once learned)" />
-          <button id="1306" action="1306" text="Colour 4 (once learned)" />
-          <button id="1307" action="1307" text="Colour 5 (once learned)" />
-          <button id="1308" action="1308" text="Colour 6 (once learned)" />
-          <button id="1311" action="1311" text="Colour 9 (once learned)" />
-          <button id="1312" action="1312" text="Colour 10 (once learned)" />
-          <button id="1313" action="1313" text="Colour 11 (once learned)" />
-          <button id="1314" action="1314" text="Colour 12 (once learned)" />
-          <button id="1315" action="1315" text="Colour 13 (once learned)" />
-          <button id="1316" action="1316" text="Colour 14 (once learned)" />
+          <button id="166" action="166" text="Colour 3 (bronze)" />
+          <button id="170" action="170" text="Colour 7 (white)" />
+          <button id="171" action="171" text="Colour 8 (blue)" />
+          <button id="163" action="163" text="Colour 0 (once learned)" />
+          <button id="164" action="164" text="Colour 1 (once learned)" />
+          <button id="165" action="165" text="Colour 2 (once learned)" />
+          <button id="167" action="167" text="Colour 4 (once learned)" />
+          <button id="168" action="168" text="Colour 5 (once learned)" />
+          <button id="169" action="169" text="Colour 6 (once learned)" />
+          <button id="172" action="172" text="Colour 9 (once learned)" />
+          <button id="173" action="173" text="Colour 10 (once learned)" />
+          <button id="174" action="174" text="Colour 11 (once learned)" />
+          <button id="175" action="175" text="Colour 12 (once learned)" />
+          <button id="176" action="176" text="Colour 13 (once learned)" />
+          <button id="177" action="177" text="Colour 14 (once learned)" />
         </components>
       </hmiState>
     </hmiStates>

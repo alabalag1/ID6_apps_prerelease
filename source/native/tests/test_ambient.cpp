@@ -87,6 +87,25 @@ int main() {
     a.onStatus(colour(8, 232), t + 30100);
     assert(a.next(t + 40000, wait) == kNone);    // already showing
 
+    // Sport, Eco within the gap, then Comfort (leave as is) before the gap opens: the driver's own comes back,
+    // never the pending Eco colour.
+    {
+        Logic m;
+        m.settings.choice[SPORT] = 8;
+        m.settings.choice[ECO] = 7;
+        m.onStatus(colour(3, 0), 0);
+        m.onMode(4);
+        m.onMode(2);
+        assert(m.next(100000, wait) == 8);
+        m.onStatus(colour(8, 232), 100200);
+        m.onMode(8);
+        assert(m.next(101000, wait) == kNone && wait == 1000);
+        m.onMode(5);
+        assert(m.next(102000, wait) == 3 && m.settings.ours == kNone);
+        m.onMode(11);                   // not mapped: shown, nothing written
+        assert(m.rawMode == 11 && m.category == COMFORT);
+    }
+
     // Follow off: driving modes write nothing.
     a.setFollow(false);
     a.onMode(2);

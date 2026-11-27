@@ -17,6 +17,7 @@ const unsigned kSubscribeKey = 0x414d4231u, kGateKey = 0x414d4232u, kSaveKey = 0
 const unsigned kSubscribeMs = 1000u, kSaveMs = 3000u;
 const char* const kModeNames[] = {"Sport", "Comfort", "Eco Pro"};
 const unsigned kRows = 17;   // per page: 0 leave as is, 1 the colour showing now, 2+n colour slot n
+const unsigned kRowBase = 110;   // row action = kRowBase + kRows * page + row (110..177; make_ambient.py)
 
 uint32_t nowMs() {
     struct timespec ts;
@@ -66,7 +67,11 @@ class Ambient : public bmw::PluginApp {
         const ambient::Settings& s = logic_.settings;
         char showing[24] = "unknown", mode[40] = "unknown", choice[3][24], text[320];
         if (logic_.haveStatus) slotName(static_cast<unsigned>(logic_.status.menu), showing, sizeof showing);
-        if (logic_.category >= 0) snprintf(mode, sizeof mode, "%s (%ld)", kModeNames[logic_.category], logic_.rawMode);
+        if (logic_.rawMode >= 0) {
+            const int c = ambient::modeCategory(logic_.rawMode);
+            snprintf(mode, sizeof mode, "%ld (%s)", logic_.rawMode, c >= 0 ? kModeNames[c] :
+                     logic_.rawMode == 15 || logic_.rawMode == 63 ? "not valid" : "not mapped");
+        }
         for (unsigned g = 0; g < ambient::MODES; ++g) slotName(s.choice[g], choice[g], sizeof choice[g]);
         snprintf(text, sizeof text, "Driving mode: %s. Colour showing: %s. Follow driving mode: %s.\n"
                  "Sport: %s. Comfort: %s. Eco Pro: %s.%s%s", mode, showing, s.follow ? "on" : "off",
@@ -158,7 +163,7 @@ class Ambient : public bmw::PluginApp {
     }
 
     template <unsigned Id> bool onRow(const bmw::Parcel&) {
-        const unsigned page = (Id - 1000u) / 100u, row = Id % 100u;
+        const unsigned page = (Id - kRowBase) / kRows, row = (Id - kRowBase) % kRows;
         unsigned slot = row >= 2 ? row - 2 : ambient::kNone;
         logic_.note = "";
         if (row == 1) {
@@ -202,13 +207,13 @@ public:
 #define ROW(id) &Action::execImpl<Ambient, &Ambient::onRow<id> >
 #define PAGE(b) ROW(b), ROW(b + 1), ROW(b + 2), ROW(b + 3), ROW(b + 4), ROW(b + 5), ROW(b + 6), ROW(b + 7), \
         ROW(b + 8), ROW(b + 9), ROW(b + 10), ROW(b + 11), ROW(b + 12), ROW(b + 13), ROW(b + 14), ROW(b + 15), ROW(b + 16)
-        static const Handler rows[4][kRows] = {{PAGE(1000)}, {PAGE(1100)}, {PAGE(1200)}, {PAGE(1300)}};
+        static const Handler rows[4][kRows] = {{PAGE(110)}, {PAGE(127)}, {PAGE(144)}, {PAGE(161)}};
 #undef PAGE
 #undef ROW
         for (unsigned page = 0; page < 4; ++page)
             for (unsigned row = page == 3 ? 2 : 0; row < kRows; ++row) {   // the Pick page has no rows 0 and 1
                 action.m_exec = rows[page][row];
-                addHandler(1000 + 100 * page + row, action);
+                addHandler(kRowBase + kRows * page + row, action);
             }
         for (unsigned i = 0; i < 5; ++i) shown_[i][0] = 0;
         refresh();

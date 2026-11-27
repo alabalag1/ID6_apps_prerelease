@@ -148,9 +148,9 @@ public:
 
     // A driving.mode / driving.mode35up value; invalid ones (15, 63, error JSON) map to no category.
     void onMode(long raw) {
+        rawMode = raw;                  // shown even when not mapped, so the car's numbering can be checked
         const int c = modeCategory(raw);
         if (c < 0) return;
-        rawMode = raw;
         if (c == category) return;
         category = c;
         // ponytail: the first mode after start counts as a change, so a Sport colour left from the last drive goes
@@ -177,6 +177,7 @@ public:
     void setFollow(bool on) {
         settings.follow = on;
         dirty = true;
+        if (!on && settings.ours != kNone) want = kNone;   // a mode write waiting for the gap is dropped
         follow();
     }
 
@@ -209,8 +210,9 @@ private:
         if (c != kNone) {
             if ((unsigned)status.menu != c && settings.ours != c) { settings.ours = (unsigned char)c; dirty = true; }
             request(c);
-        } else if (settings.ours != kNone && settings.own != kNone && (unsigned)status.menu == settings.ours) {
-            settings.ours = kNone;              // "Leave as is": the driver's own colour back
+        } else if (settings.ours != kNone && settings.own != kNone) {
+            // "Leave as is": the driver's own colour back. Also replaces a mode write still waiting for the gap.
+            settings.ours = kNone;
             dirty = true;
             request(settings.own);
         }
