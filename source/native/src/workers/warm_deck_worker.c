@@ -8,16 +8,18 @@
 #include <string.h>
 
 static int temperature(struct diag_link *link, unsigned signal, double *out) {
-    static const unsigned char requests[][3]={{1,0x5c,0},{1,5,0},{0x22,0xda,0x12}};
-    static const unsigned char prefixes[][3]={{0x41,0x5c,0},{0x41,5,0},{0x62,0xda,0x12}};
+    static const unsigned char requests[][3]={{1,0x5c,0},{1,5,0},{0x22,0xda,0x12},{0x22,0x46,0x50}};
+    static const unsigned char prefixes[][3]={{0x41,0x5c,0},{0x41,5,0},{0x62,0xda,0x12},{0x62,0x46,0x50}};
+    /* On MOST only the DME answers: gearbox temperature from DME 4650 instead of EGS DA12. */
+    const unsigned row=signal==WARM_TRANS && diag_link_on_most(link) ? 3 : signal;
     unsigned char reply[16];
     unsigned negative;
     const unsigned length=signal==WARM_TRANS ? 3 : 2;
-    const int n=diag_link_request(link,signal==WARM_TRANS ? 0x18 : 0x12,
-        requests[signal],length,prefixes[signal],length,reply,sizeof reply,450,&negative);
+    const int n=diag_link_request(link,row==WARM_TRANS ? 0x18 : 0x12,
+        requests[row],length,prefixes[row],length,reply,sizeof reply,450,&negative);
     if (n<0) return n;
     if ((unsigned)n<=length) return 0;
-    if (signal==WARM_TRANS) return bd_decode_did(0xda12,reply+length,n-length,out);
+    if (signal==WARM_TRANS) return bd_decode_did(row==WARM_TRANS ? 0xda12 : 0x4650,reply+length,n-length,out);
     return bd_decode_obd(requests[signal][1],reply+length,n-length,out);
 }
 
@@ -36,7 +38,7 @@ int main(int argc, char **argv) {
             else cycles=(unsigned)value;
         } else return 2;
     }
-    if (native_android_auto_installed()) cfg.transport=DIAG_HSFZ;
+    /* G30 port: keep the MOST fallback with NBT-AAD installed; without it a start with no OBD cable leaves no route. */
     const pid_t parent=getppid();
     const int socket_fd=gauge_bind(WARM_ACTIVE_PORT);
     if (socket_fd<0 || parent<=1) return 1;
@@ -51,10 +53,6 @@ int main(int argc, char **argv) {
             for (unsigned reads=0;reads<WARM_COUNT && diag_running;++reads) {
                 const unsigned signal=next;
                 next=(next+1)%WARM_COUNT;
-                if (signal==WARM_TRANS && diag_link_on_most(&link)) {
-                    frame.sample[signal]=0;
-                    continue;
-                }
                 const int status=temperature(&link,signal,&frame.celsius[signal]);
                 frame.sample[signal]=status==1 ? bd_mono_ms() : 0;
                 if (status==-1) {

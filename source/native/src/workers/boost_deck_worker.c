@@ -192,7 +192,7 @@ int main(int argc, char **argv) {
     }
     if (host && demo) { fprintf(stderr, "Choose --host or --demo, never both.\n"); return 2; }
     if (!host && !demo && transport == DIAG_HSFZ) { fprintf(stderr, "--transport hsfz needs --host.\n"); return 2; }
-    if (native_android_auto_installed()) transport = DIAG_HSFZ;
+    /* G30 port: keep the MOST fallback with NBT-AAD installed; without it a start with no OBD cable leaves no route. */
     if (transport == DIAG_MOST) host = 0;
     memset(&cfg, 0, sizeof cfg);
     cfg.host = host; cfg.port = port; cfg.transport = transport; cfg.kind = DIAG_LOOP;
@@ -243,7 +243,6 @@ int main(int argc, char **argv) {
             int up, stopped = 0; /* the DID scan ended early on a failed read */
             diag_link_tick(&link);
             up = diag_link_up(&link);
-            if (diag_link_on_most(&link)) f.valid &= ~(1u << BD_TRANS); /* no EGS reads on MOST */
             for (i=0; up && i < sizeof dids / sizeof dids[0] && diag_running; ++i) {
                 double v = 0;
                 int rc;
@@ -251,7 +250,7 @@ int main(int argc, char **argv) {
                 int on_most = diag_link_on_most(&link);
                 if (diesel && dids[i] != 0xda12) continue;
                 if (!(selected & (1u << (i ? i-1 : BD_BOOST)))) continue;
-                if ((no_trans || on_most) && dids[i] == 0xda12) continue;
+                if (no_trans && dids[i] == 0xda12) continue;
                 if (start < failed_until[i]) continue;
                 if (!full_scan && periods[i] && start < due[i]) continue;
                 if (full_scan) due[i]=start+first_delay[i];
@@ -262,7 +261,9 @@ int main(int argc, char **argv) {
                 /* Preserve values supplied by OBD while retrying the preferred DID. */
                 kept = i ? f.valid & did_values & (1u << (i-1)) : 0;
                 f.valid &= ~kept;
-                rc = read_did(&link, dids[i] == 0xda12 ? 0x18 : 0x12, dids[i], &v);
+                /* On MOST only the DME answers: gearbox temperature from DME 4650 instead of EGS DA12. */
+                rc = dids[i] != 0xda12 ? read_did(&link, 0x12, dids[i], &v)
+                     : read_did(&link, on_most ? 0x12 : 0x18, on_most ? 0x4650 : 0xda12, &v);
                 if (rc == -3) { /* skip it for a while; a value still fresh stays shown */
                     failed_until[i] = bd_mono_ms()+read_retry_ms;
                     if (kept) {

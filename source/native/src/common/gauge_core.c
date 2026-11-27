@@ -19,8 +19,8 @@ uint64_t bd_mono_ms(void) {
 int bd_decode_did(unsigned did, const unsigned char *p, size_t n, double *out) {
     unsigned r;
     double x, lo, hi;
-    if (!p || !out || n != (did == 0x580f ? 1u : 2u)) return 0;
-    r = did == 0x580f ? p[0] : ((unsigned)p[0] << 8) | p[1];
+    if (!p || !out || n != (did == 0x580f || did == 0x4650 ? 1u : 2u)) return 0;
+    r = did == 0x580f || did == 0x4650 ? p[0] : ((unsigned)p[0] << 8) | p[1];
     switch (did) {
     case 0x4201: x = r / 256.0; lo = 40; hi = 115; break; /* ambient kPa */
     case 0x4205: x = r / 128.0; lo = 20; hi = 450; break; /* absolute kPa */
@@ -34,6 +34,9 @@ int bd_decode_did(unsigned did, const unsigned char *p, size_t n, double *out) {
         lo = -64; hi = 64; break;
     case 0x580f: if (r == 255) return 0; x = r * .75 - 48; lo = -48; hi = 143.25; break;
     case 0xda12: x = (double)r - 48; lo = -48; hi = 180; break;
+    /* Gearbox oil temperature as the DME reports it (G30 B58: 96 -> 64.5 C against EGS DA12 0071 -> 65 C). The MOST
+       tunnel reaches only the DME, so this stands in for DA12 there. */
+    case 0x4650: if (r == 255) return 0; x = r * .75 - 48; lo = -48; hi = 143.25; break;
     case 0x56d7: if (r == 65535) return 0; x = r / 50.0; lo = 0; hi = 500; break; /* rail bar */
     case 0x586f: if (r == 65535) return 0; x = r / 1000.0; lo = 0; hi = 20; break; /* oil bar */
     case 0x4300: if (r == 65535) return 0; x = r / 10.0 - 273.15; lo = -48; hi = 150; break;

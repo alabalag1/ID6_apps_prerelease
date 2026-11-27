@@ -68,6 +68,8 @@ int main(void) {
       assert(!bd_decode_did(0x4a49,signed_min,2,&x)); }
     check(0x580f,iat,1,49.5); check(0x5889,lambda,2,4174*16.0/65535);
     check(0xda12,trans,2,94);
+    { const unsigned char dme_trans[]={0x96}, unavailable[]={0xff};   /* G30 B58, read next to EGS DA12 0071 = 65 C */
+      check(0x4650,dme_trans,1,64.5); assert(!bd_decode_did(0x4650,unavailable,1,&x)); }
     assert(!bd_decode_did(0x4205,baro,1,&x)); assert(!bd_decode_did(0xda12,invalid,2,&x));
     assert(!bd_decode_did(0x5889,invalid,2,&x)); assert(!bd_decode_did(0xffff,baro,2,&x));
     { const unsigned dids[]={0x4201,0x4205,0x5889,0x4a49,0x580f,0xda12};
