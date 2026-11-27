@@ -85,6 +85,9 @@ cxx -Isrc/common -Isrc/ipc -Isdk -O2 -fno-exceptions -fPIC -shared src/plugins/m
 cxx -Isrc/common -Isrc/ipc -Isdk -O2 -fno-exceptions -fPIC -shared src/plugins/hybrid_deck.cpp out/core.o \
     "$frameworks/libAppFramework.A.so" "$frameworks/libCoreFramework.A.so" -Lout -lsocket \
     -Wl,--allow-shlib-undefined -Wl,-soname,libHybridDeck.so -o out/libHybridDeck.so
+cxx -Isrc/common -Isrc/plugins -Isdk -O2 -fno-exceptions -fPIC -shared src/plugins/ambient.cpp \
+    "$frameworks/libAppFramework.A.so" "$frameworks/libCoreFramework.A.so" \
+    -Wl,--allow-shlib-undefined -Wl,-soname,libAmbient.so -o out/libAmbient.so
 
 # Optional HUD build against the licensed NBT-AAD milestone-7 source.
 if test -n "${NBTAAD_SOURCE:-}"; then

@@ -37,6 +37,7 @@ public:
     BasicString(const BasicString& o);           // _ZN3bmw11BasicStringIcEC1ERKS1_
     ~BasicString();                              // _ZN3bmw11BasicStringIcED1Ev
     BasicString& operator=(const BasicString&);  // _ZN3bmw11BasicStringIcEaSERKS1_
+    const T* raw() const { return m_data; }      // the COW buffer is the text itself (NbtAad, car-verified)
 };
 
 // --- 4-byte POD passed by value
@@ -210,6 +211,13 @@ public:
     // Return value, if any, unknown; unused.
     void triggerEvent(unsigned int event);                                // _ZN3bmw9PluginApp12triggerEventEj 0x5444
     void triggerEvent(unsigned int event, const Parcel& value);           // _ZN3bmw9PluginApp12triggerEventEjRKNS_6ParcelE 0x5464
+    // Car Data Service, in-process for every plugin (NbtAad, car-verified 2026-11-27). Values arrive as UTF-16 JSON.
+    // _ZN3bmw9PluginApp33cdsAddPropertyChangedEventHandlerERNS_11BasicStringIcEEjRKNS_8DelegateIbRKNS1_ItEEvvvEE
+    void cdsAddPropertyChangedEventHandler(BasicString<char>& name, unsigned int id,
+                                           const Delegate<bool, const BasicString<unsigned short>&>& d);
+    // _ZN3bmw9PluginApp19cdsSetPropertyAsyncERNS_11BasicStringIcEERNS1_ItEEPKhj (data 0, len 0)
+    void cdsSetPropertyAsync(BasicString<char>& name, BasicString<unsigned short>& value,
+                             const unsigned char* data, unsigned int len);
 
     // --- 34 primary virtuals in EXACT slot order (only params/const matter for the ABI) ---
     virtual ~PluginApp();                                                  // 0,1
