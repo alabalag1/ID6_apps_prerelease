@@ -40,6 +40,8 @@ worker src/workers/beamer_worker.c out/core.o -o out/beamer-qnx
 worker src/workers/road_jet_worker.c out/core.o -o out/road-jet-qnx
 
 worker src/workers/warm_deck_worker.c out/core.o -o out/warmdeck-collector-qnx
+c -Isrc/common -O2 -fPIC -c src/common/mvitals_decode.c -o out/mvitals_decode.o
+worker src/workers/mvitals_worker.c out/core.o out/mvitals_decode.o -o out/mvitals-qnx
 
 # The desktop installer stages this static helper on the head unit.
 c -O2 -static fileops.c -o out/gaugedeck-fileops
@@ -78,6 +80,10 @@ cxx -Isrc/common -Isrc/ipc -Isdk -O2 -fno-exceptions -fPIC -shared src/plugins/l
 cxx -Isrc/common -Isrc/ipc -Isdk -O2 -fno-exceptions -fPIC -shared src/plugins/warm_deck.cpp out/core.o \
     "$frameworks/libAppFramework.A.so" "$frameworks/libCoreFramework.A.so" -Lout -lm -lsocket \
     -Wl,--allow-shlib-undefined -Wl,-soname,libWarmDeck.so -o out/libWarmDeck.so
+
+cxx -Isrc/common -Isrc/ipc -Isdk -O2 -fno-exceptions -fPIC -shared src/plugins/mvitals.cpp out/core.o out/mvitals_decode.o \
+    "$frameworks/libAppFramework.A.so" "$frameworks/libCoreFramework.A.so" -Lout -lm -lsocket \
+    -Wl,--allow-shlib-undefined -Wl,-soname,libMVitals.so -o out/libMVitals.so
 
 cxx -Isrc/common -Isrc/ipc -Isdk -O2 -fno-exceptions -fPIC -shared src/plugins/mg_flasher.cpp \
     "$frameworks/libAppFramework.A.so" "$frameworks/libCoreFramework.A.so" -Lout -lsocket \

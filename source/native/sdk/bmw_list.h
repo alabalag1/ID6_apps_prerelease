@@ -37,6 +37,7 @@ public:
     BasicString(const BasicString& o);           // _ZN3bmw11BasicStringIcEC1ERKS1_
     ~BasicString();                              // _ZN3bmw11BasicStringIcED1Ev
     BasicString& operator=(const BasicString&);  // _ZN3bmw11BasicStringIcEaSERKS1_
+    const T* raw() const { return m_data; }      // the COW buffer pointer is the only member
 };
 
 // --- 4-byte POD passed by value
@@ -210,6 +211,12 @@ public:
     // Return value, if any, unknown; unused.
     void triggerEvent(unsigned int event);                                // _ZN3bmw9PluginApp12triggerEventEj 0x5444
     void triggerEvent(unsigned int event, const Parcel& value);           // _ZN3bmw9PluginApp12triggerEventEjRKNS_6ParcelE 0x5464
+    // Car Data Service: the handler gets the property's value as UTF-16 JSON text, e.g. {"RPMSpeed":780}.
+    // _ZN3bmw9PluginApp33cdsAddPropertyChangedEventHandlerERNS_11BasicStringIcEEjRKNS_8DelegateIbRKNS1_ItEEvvvEE 0x7fd0
+    void cdsAddPropertyChangedEventHandler(BasicString<char>& property, unsigned int id,
+                                           const Delegate<bool, const BasicString<unsigned short>&>& handler);
+    // _ZN3bmw9PluginApp36cdsRemovePropertyChangedEventHandlerERNS_11BasicStringIcEE 0x58c0
+    void cdsRemovePropertyChangedEventHandler(BasicString<char>& property);
 
     // --- 34 primary virtuals in EXACT slot order (only params/const matter for the ABI) ---
     virtual ~PluginApp();                                                  // 0,1

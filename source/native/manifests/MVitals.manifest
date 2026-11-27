@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<plugin>
+  <name>MVitals</name>
+  <type>App</type>
+  <file>{pluginDir}/MVitals</file>
+  <config>
+    <autoStart>yes</autoStart>
+    <dependencies><pluginAppConnector>
+      <type>Etch</type><id>262</id><asyncCallbacks>yes</asyncCallbacks>
+    </pluginAppConnector></dependencies>
+    <parameters><DescFile>{pluginDir}/MVitals.xml</DescFile><ImageDBFile>{pluginDir}/MVitals_ALL_Images.zip</ImageDBFile></parameters>
+  </config>
+</plugin>
